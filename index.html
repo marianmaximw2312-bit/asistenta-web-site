@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Orbytex - Timing Challenge</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Orbitron', monospace;
+      background: radial-gradient(circle at center, #0a0a2e 0%, #16213e 50%, #1a1a3a 100%);
+      color: white;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .game-title {
+      font-size: 3rem;
+      font-weight: 900;
+      background: linear-gradient(45deg, #00d4ff, #ff6b6b, #4ecdc4, #feca57);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradientShift 3s ease-in-out infinite;
+      text-align: center;
+      margin-bottom: 20px;
+      text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .score-container {
+      display: flex;
+      gap: 30px;
+      margin-bottom: 30px;
+      font-size: 1.2rem;
+    }
+
+    .score-item {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .game-area {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      margin-bottom: 30px;
+    }
+
+    .outer-circle {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      background: radial-gradient(circle at center,
+        rgba(0, 212, 255, 0.1) 0%,
+        rgba(0, 212, 255, 0.05) 50%,
+        transparent 100%);
+      box-shadow:
+        0 0 50px rgba(0, 212, 255, 0.3),
+        inset 0 0 50px rgba(0, 212, 255, 0.1);
+    }
+
+    .target-zone {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      background: conic-gradient(from 0deg, #ff6b6b, #ff8e8e, #ffb3b3, #ff8e8e, #ff6b6b);
+      border: 3px solid #ff6b6b;
+      border-radius: 50%;
+      top: 20px;
+      left: calc(50% - 30px);
+      transform-origin: 50% 180px;
+      box-shadow:
+        0 0 30px rgba(255, 107, 107, 0.8),
+        inset 0 0 15px rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      animation: pulse 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 30px rgba(255, 107, 107, 0.8), inset 0 0 15px rgba(255, 255, 255, 0.3); }
+      100% { box-shadow: 0 0 50px rgba(255, 107, 107, 1), inset 0 0 25px rgba(255, 255, 255, 0.5); }
+    }
+
+    .rotating-indicator {
+      position: absolute;
+      width: 8px;
+      height: 180px;
+      background: linear-gradient(to bottom,
+        transparent 0%,
+        rgba(0, 255, 150, 0.8) 40%,
+        #00ff96 50%,
+        rgba(0, 255, 150, 0.8) 60%,
+        transparent 100%);
+      top: 0;
+      left: calc(50% - 4px);
+      transform-origin: 50% 100%;
+      border-radius: 4px;
+      box-shadow: 0 0 20px rgba(0, 255, 150, 0.6);
+    }
+
+    .rotating-indicator::before {
+      content: '';
+      position: absolute;
+      top: 165px;
+      left: -8px;
+      width: 24px;
+      height: 24px;
+      background: radial-gradient(circle, #00ff96, rgba(0, 255, 150, 0.3));
+      border-radius: 50%;
+      border: 2px solid #00ff96;
+      box-shadow: 0 0 15px rgba(0, 255, 150, 0.8);
+    }
+
+    .hit-feedback {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2rem;
+      font-weight: bold;
+      pointer-events: none;
+      animation: feedback 0.8s ease-out forwards;
+    }
+
+    .perfect { color: #00ff96; text-shadow: 0 0 20px #00ff96; }
+    .good { color: #feca57; text-shadow: 0 0 20px #feca57; }
+    .miss { color: #ff6b6b; text-shadow: 0 0 20px #ff6b6b; }
+
+    @keyframes feedback {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.5);
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(1.2);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1) translateY(-50px);
+      }
+    }
+
+    .instructions {
+      text-align: center;
+      font-size: 1.1rem;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 20px 30px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      max-width: 500px;
+      margin-bottom: 20px;
+    }
+
+    .speed-indicator {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.9rem;
+      color: #00ff96;
+      text-shadow: 0 0 10px #00ff96;
+    }
+
+    .game-over-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    .game-over-screen.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .restart-btn {
+      background: linear-gradient(45deg, #00d4ff, #ff6b6b);
+      border: none;
+      padding: 15px 30px;
+      font-size: 1.2rem;
+      font-family: 'Orbitron', monospace;
+      color: white;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .restart-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <h1 class="game-title">ORBYTEX - FACUTA DE MAXIM</h1>
+
+  <div class="score-container">
+    <div class="score-item">Score: <span id="score">0</span></div>
+    <div class="score-item">Streak: <span id="streak">0</span></div>
+    <div class="score-item">Best: <span id="best">0</span></div>
+  </div>
+
+  <div class="game-area">
+    <div class="outer-circle"></div>
+    <div class="target-zone" id="targetZone">⚡</div>
+    <div class="rotating-indicator" id="indicator"></div>
+    <div class="speed-indicator" id="speedIndicator">Speed: 1.0x</div>
+  </div>
+
+  <div class="instructions">
+    <p><strong>Apasa pe SPACEBAR sau LEFT CLICK</strong> când indicatorul verde e pe ținta roșie!</p>
+    <p>Daca nimeresti <strong>perfect</strong> creste viteza si scorul e mai mare!</p>
+  </div>
+
+  <div class="game-over-screen" id="gameOverScreen">
+    <h2 style="font-size: 2.5rem; margin-bottom: 20px; color: #ff6b6b;"><strong>O NUUU</strong> AI PIERDUT :( </h2>
+    <p style="font-size: 1.5rem;">Final Score: <span id="finalScore">0</span></p>
+    <p style="font-size: 1.2rem; margin-bottom: 20px;">Best Streak: <span id="finalStreak">0</span></p>
+    <button class="restart-btn" onclick="restartGame()">Mai incearca dar nu o sa te ajute</button>
+  </div>
+
+  <script>
+    class OrbytexGame {
+      constructor() {
+        this.score = 0;
+        this.streak = 0;
+        this.bestScore = parseInt(localStorage.getItem('orbytexBest')) || 0;
+        this.speed = 1.0;
+        this.rotation = 0;
+        this.isGameActive = true;
+        this.animationId = null;
+        this.targetAngle = Math.random() * 360;
+        this.missedHits = 0;
+        this.maxMisses = 5;
+
+        this.indicator = document.getElementById('indicator');
+        this.targetZone = document.getElementById('targetZone');
+        this.gameArea = document.querySelector('.game-area');
+
+        this.updateDisplay();
+        this.updateTargetPosition();
+        this.bindEvents();
+        this.startAnimation();
+      }
+
+      bindEvents() {
+        document.addEventListener('keydown', (e) => {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            this.checkHit();
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.game-over-screen') && !e.target.closest('.restart-btn')) {
+            this.checkHit();
+          }
+        });
+      }
+
+      startAnimation() {
+        const animate = () => {
+          if (!this.isGameActive) return;
+
+          this.rotation += this.speed * 1.5;
+          this.indicator.style.transform = `rotate(${this.rotation}deg)`;
+          this.animationId = requestAnimationFrame(animate);
+        };
+        animate();
+      }
+
+      updateTargetPosition() {
+        this.targetZone.style.transform = `rotate(${this.targetAngle}deg)`;
+      }
+
+      checkHit() {
+        if (!this.isGameActive) return;
+
+        let normalizedRotation = this.rotation % 360;
+        if (normalizedRotation < 0) normalizedRotation += 360;
+        
+        let normalizedTarget = this.targetAngle % 360;
+        if (normalizedTarget < 0) normalizedTarget += 360;
+
+        let angleDiff = Math.abs(normalizedRotation - normalizedTarget);
+        if (angleDiff > 180) {
+          angleDiff = 360 - angleDiff;
+        }
+
+        let hitType = '';
+        let scoreGain = 0;
+        let speedIncrease = 0;
+
+        if (angleDiff <= 10) {
+          hitType = 'da tu esti sniper';
+          scoreGain = 100 * Math.ceil(this.speed);
+          speedIncrease = 0.1;
+          this.streak++;
+          this.missedHits = 0;
+
+          if (this.streak > 3) {
+            scoreGain += (this.streak - 3) * 50;
+          }
+
+        } else if (angleDiff <= 25) {
+          hitType = 'maladets';
+          scoreGain = 50 * Math.ceil(this.speed);
+          speedIncrease = 0.05;
+          this.streak++;
+          this.missedHits = 0;
+
+        } else {
+          hitType = 'ai casit';
+          scoreGain = 0;
+          speedIncrease = 0;
+          this.streak = 0;
+          this.missedHits++;
+          this.speed = Math.max(1.0, this.speed - 0.05);
+        }
+
+        this.score += scoreGain;
+        this.speed = Math.min(this.speed + speedIncrease, 10.0);
+
+        this.showFeedback(hitType, scoreGain);
+        this.updateDisplay();
+
+        if (this.missedHits >= this.maxMisses) {
+          this.gameOver();
+          return;
+        }
+
+        this.targetAngle = Math.random() * 360;
+        this.updateTargetPosition();
+      }
+
+      showFeedback(type, score) {
+        const feedback = document.createElement('div');
+        const cssClassMap = {
+          'da tu esti sniper': 'perfect',
+          'maladets': 'good',
+          'ai casit': 'miss'
+        };
+        feedback.className = `hit-feedback ${cssClassMap[type] || 'miss'}`;
+
+        if (type === 'da tu esti sniper') {
+          feedback.textContent = `DA TU ESTI SNIPER 🔥 +${score}`;
+        } else if (type === 'maladets') {
+          feedback.textContent = `MALADETS 💪 +${score}`;
+        } else {
+          feedback.textContent = 'AI CASIT 🤦‍♂️';
+        }
+
+        this.gameArea.appendChild(feedback);
+        setTimeout(() => feedback.remove(), 800);
+      }
+
+      updateDisplay() {
+        document.getElementById('score').textContent = this.score;
+        document.getElementById('streak').textContent = this.streak;
+        document.getElementById('best').textContent = this.bestScore;
+        document.getElementById('speedIndicator').textContent = `Speed: ${this.speed.toFixed(1)}x`;
+      }
+
+      gameOver() {
+        this.isGameActive = false;
+        cancelAnimationFrame(this.animationId);
+
+        if (this.score > this.bestScore) {
+          this.bestScore = this.score;
+          localStorage.setItem('orbytexBest', this.bestScore.toString());
+        }
+
+        document.getElementById('finalScore').textContent = this.score;
+        document.getElementById('finalStreak').textContent = this.streak;
+        document.getElementById('gameOverScreen').classList.add('show');
+      }
+    }
+
+    let game = new OrbytexGame();
+
+    function restartGame() {
+      document.getElementById('gameOverScreen').classList.remove('show');
+      document.querySelectorAll('.hit-feedback').forEach(f => f.remove());
+      game = new OrbytexGame();
+    }
+  </script>
+</body>
+</html>
